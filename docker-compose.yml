@@ -1,4 +1,5 @@
 name: atlas-cmms
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -11,6 +12,7 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+
   api:
     image: intelloop/atlas-cmms-backend
     container_name: atlas-cmms-backend
@@ -62,31 +64,42 @@ services:
       SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
       SENDGRID_FROM_EMAIL: ${SENDGRID_FROM_EMAIL:-}
       SENDGRID_CONTACT_LIST_ID: ${SENDGRID_CONTACT_LIST_ID:-}
+      # Added to expose actuator endpoints (helps with healthcheck later)
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info
+      MANAGEMENT_ENDPOINT_HEALTH_ENABLED: true
     ports:
       - "8080:8080"
+    # Temporarily disabled healthcheck to allow frontend to start
+    # healthcheck:
+    #   test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+    #   interval: 10s
+    #   timeout: 5s
+    #   retries: 5
+
   frontend:
     image: intelloop/atlas-cmms-frontend
     container_name: atlas-cmms-frontend
     environment:
-        API_URL: ${PUBLIC_API_URL}
-        GOOGLE_KEY: ${GOOGLE_KEY:- }
-        GOOGLE_TRACKING_ID: ${GOOGLE_TRACKING_ID:- }
-        MUI_X_LICENSE: ${MUI_X_LICENSE:- }
-        INVITATION_VIA_EMAIL: ${INVITATION_VIA_EMAIL:-false}
-        CLOUD_VERSION: ${CLOUD_VERSION:-false}
-        NODE_ENV: production
-        ENABLE_SSO: ${ENABLE_SSO:-false}
-        OAUTH2_PROVIDER: ${OAUTH2_PROVIDER:- }
-        LOGO_PATHS: ${LOGO_PATHS:- }
-        CUSTOM_COLORS: ${CUSTOM_COLORS:- }
-        BRAND_CONFIG: ${BRAND_CONFIG:- }
-        DEMO_LINK: ${DEMO_LINK:- }
-        PADDLE_SECRET_TOKEN: ${PADDLE_SECRET_TOKEN:- }
-        PADDLE_ENVIRONMENT: ${PADDLE_ENVIRONMENT:-sandbox}
+      API_URL: ${PUBLIC_API_URL}
+      GOOGLE_KEY: ${GOOGLE_KEY:- }
+      GOOGLE_TRACKING_ID: ${GOOGLE_TRACKING_ID:- }
+      MUI_X_LICENSE: ${MUI_X_LICENSE:- }
+      INVITATION_VIA_EMAIL: ${INVITATION_VIA_EMAIL:-false}
+      CLOUD_VERSION: ${CLOUD_VERSION:-false}
+      NODE_ENV: production
+      ENABLE_SSO: ${ENABLE_SSO:-false}
+      OAUTH2_PROVIDER: ${OAUTH2_PROVIDER:- }
+      LOGO_PATHS: ${LOGO_PATHS:- }
+      CUSTOM_COLORS: ${CUSTOM_COLORS:- }
+      BRAND_CONFIG: ${BRAND_CONFIG:- }
+      DEMO_LINK: ${DEMO_LINK:- }
+      PADDLE_SECRET_TOKEN: ${PADDLE_SECRET_TOKEN:- }
+      PADDLE_ENVIRONMENT: ${PADDLE_ENVIRONMENT:-sandbox}
     ports:
       - "3000:3000"
     depends_on:
-      - api
+      - api   # Changed to simple depends_on since healthcheck is disabled
+
   minio:
     image: minio/minio:RELEASE.2025-04-22T22-12-26Z
     container_name: atlas_minio
